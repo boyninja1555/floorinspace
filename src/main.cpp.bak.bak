@@ -1,0 +1,53 @@
+#include <fstream>
+#include <iostream>
+#include "celestial-body.hpp"
+
+int main()
+{
+	std::ofstream logs("logs.txt", std::ios::binary);
+	if (!logs)
+	{
+		std::cerr << "Failed to open logs.txt!" << std::endl;
+		std::perror("\tofstream");
+		return EXIT_FAILURE;
+	}
+
+	std::ofstream rockomon_logs("rockomon.csv", std::ios::binary);
+	if (!rockomon_logs)
+	{
+		std::cerr << "Failed to open rockomon.csv!" << std::endl;
+		std::perror("\tofstream");
+		return EXIT_FAILURE;
+	}
+
+	rockomon_logs << "x,y,z\n";
+
+	CelestialBody sun(vec3_t{0.0, 0.0, 0.0}, 50.0, 500.0, 200.0);
+	CelestialBody rockomon(vec3_t{0.0, 0.0, -300.0}, 5.0, 50.0, 9.81);
+	rockomon.ApplyForce(vec3_t{100.0, 0.0, 0.0});
+
+	std::size_t tick = 0;
+	while (true)
+	{
+		float delta = 0.1f;
+		sun.Update(delta);
+		rockomon.Update(delta);
+		sun.Pull(delta, rockomon);
+		rockomon.Pull(delta, sun);
+
+		logs << '[' << (tick++) << " : delta = " << delta << "] ";
+
+		vec3_t sun_pos = sun.GetPosition();
+		logs << "Sun = " << sun_pos.x << ' ' << sun_pos.y << ' ' << sun_pos.z << ", ";
+
+		vec3_t rockomon_pos = rockomon.GetPosition();
+		logs << "Rockomon = " << rockomon_pos.x << ' ' << rockomon_pos.y << ' ' << rockomon_pos.z << '\n';
+		rockomon_logs << rockomon_pos.x << ',' << rockomon_pos.y << ',' << rockomon_pos.z << '\n';
+
+		std::cout << "Press enter to update & pull... (or type '-' first to exit)" << std::endl;
+		char c = std::cin.get();
+		if (c == '-') break;
+	}
+
+	return EXIT_SUCCESS;
+}
